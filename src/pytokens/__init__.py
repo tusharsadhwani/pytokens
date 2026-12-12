@@ -207,6 +207,9 @@ class TokenIterator:
     weird_whitespace_case: bool = False
 
     line_after_escaped_nl: bool = False
+    # The indentation of a logical line that starts with backslash
+    # continuations, if a backslash with whitespace before it set it.
+    continuation_indent: str | None = None
 
     def is_in_bounds(self) -> bool:
         return self.current_index < len(self.source)
@@ -232,6 +235,7 @@ class TokenIterator:
         self.byte_offset = 0
         self.all_whitespace_on_this_line = True
         self.line_after_escaped_nl = False
+        self.continuation_indent = None
 
     def advance_check_newline(self) -> None:
         if self.source[self.current_index] == "\n":
@@ -734,6 +738,8 @@ class TokenIterator:
             return self.make_token(TokenType.whitespace)
 
         new_indent = self.source[start_index : self.current_index]
+        if self.continuation_indent is not None:
+            new_indent = self.continuation_indent
         current_indent = "" if len(self.indent_stack) == 0 else self.indent_stack[-1]
 
         if len(new_indent) == len(current_indent):
@@ -742,6 +748,8 @@ class TokenIterator:
 
             if new_indent != current_indent:
                 raise InconsistentUseOfTabsAndSpaces
+            if self.current_index == start_index:
+                raise NotAnIndent
             return self.make_token(TokenType.whitespace)
         elif len(new_indent) > len(current_indent):
             if len(current_indent) > 0 and current_indent not in new_indent:
@@ -890,6 +898,13 @@ class TokenIterator:
 
         # \<newline> check
         if current_char == "\\":
+            # A backslash with only whitespace before it on its line starts a
+            # logical line, instead of continuing the one before it.
+            starts_logical_line = self.all_whitespace_on_this_line
+            leading_whitespace = self.source[
+                self.current_index - self.byte_offset : self.current_index
+            ]
+            continuation_indent = self.continuation_indent
             self.advance()
             if not self.is_in_bounds():
                 raise UnexpectedEOF
@@ -925,7 +940,15 @@ class TokenIterator:
             if not found_whitespace:
                 raise UnexpectedCharacterAfterBackslash
 
-            self.line_after_escaped_nl = True
+            if starts_logical_line:
+                # Like CPython, take the indentation of the logical line from
+                # the first of these backslashes with whitespace before it.
+                # If there is none, the line after them gives the indentation.
+                self.continuation_indent = continuation_indent or (
+                    leading_whitespace or None
+                )
+            else:
+                self.line_after_escaped_nl = True
             return self.make_token(TokenType.whitespace)
 
         # Indent / dedent checks

@@ -213,3 +213,82 @@ def test_dedent_after_escaped_nl() -> None:
         Token(T.dedent, 37, 37, start_line=5, start_col=0, end_line=5, end_col=0),
         Token(T.endmarker, 37, 37, start_line=5, start_col=0, end_line=5, end_col=0),
     ]
+
+
+def test_line_starting_with_backslash() -> None:
+    # https://github.com/tusharsadhwani/pytokens/issues/27
+    # A backslash at the start of a line doesn't stop the next line from
+    # dedenting.
+    source = "if x:\n    pass\n\\\ny = 2\n"
+    tokens = list(tokenize(source))
+    assert tokens == [
+        Token(T.identifier, 0, 2, start_line=1, start_col=0, end_line=1, end_col=2),
+        Token(T.whitespace, 2, 3, start_line=1, start_col=2, end_line=1, end_col=3),
+        Token(T.identifier, 3, 4, start_line=1, start_col=3, end_line=1, end_col=4),
+        Token(T.op, 4, 5, start_line=1, start_col=4, end_line=1, end_col=5),
+        Token(T.newline, 5, 6, start_line=1, start_col=5, end_line=1, end_col=6),
+        Token(T.indent, 6, 10, start_line=2, start_col=0, end_line=2, end_col=4),
+        Token(T.identifier, 10, 14, start_line=2, start_col=4, end_line=2, end_col=8),
+        Token(T.newline, 14, 15, start_line=2, start_col=8, end_line=2, end_col=9),
+        Token(T.whitespace, 15, 17, start_line=3, start_col=0, end_line=4, end_col=0),
+        Token(T.whitespace, 17, 17, start_line=4, start_col=0, end_line=4, end_col=0),
+        Token(T.dedent, 17, 17, start_line=4, start_col=0, end_line=4, end_col=0),
+        Token(T.identifier, 17, 18, start_line=4, start_col=0, end_line=4, end_col=1),
+        Token(T.whitespace, 18, 19, start_line=4, start_col=1, end_line=4, end_col=2),
+        Token(T.op, 19, 20, start_line=4, start_col=2, end_line=4, end_col=3),
+        Token(T.whitespace, 20, 21, start_line=4, start_col=3, end_line=4, end_col=4),
+        Token(T.number, 21, 22, start_line=4, start_col=4, end_line=4, end_col=5),
+        Token(T.newline, 22, 23, start_line=4, start_col=5, end_line=4, end_col=6),
+        Token(T.endmarker, 23, 23, start_line=5, start_col=0, end_line=5, end_col=0),
+    ]
+
+    # With whitespace before the backslash, that whitespace is the
+    # indentation of the line, like in CPython.
+    source = "if x:\n    if y:\n        pass\n    \\\nz = 1\n"
+    tokens = list(tokenize(source))
+    assert tokens == [
+        Token(T.identifier, 0, 2, start_line=1, start_col=0, end_line=1, end_col=2),
+        Token(T.whitespace, 2, 3, start_line=1, start_col=2, end_line=1, end_col=3),
+        Token(T.identifier, 3, 4, start_line=1, start_col=3, end_line=1, end_col=4),
+        Token(T.op, 4, 5, start_line=1, start_col=4, end_line=1, end_col=5),
+        Token(T.newline, 5, 6, start_line=1, start_col=5, end_line=1, end_col=6),
+        Token(T.indent, 6, 10, start_line=2, start_col=0, end_line=2, end_col=4),
+        Token(T.identifier, 10, 12, start_line=2, start_col=4, end_line=2, end_col=6),
+        Token(T.whitespace, 12, 13, start_line=2, start_col=6, end_line=2, end_col=7),
+        Token(T.identifier, 13, 14, start_line=2, start_col=7, end_line=2, end_col=8),
+        Token(T.op, 14, 15, start_line=2, start_col=8, end_line=2, end_col=9),
+        Token(T.newline, 15, 16, start_line=2, start_col=9, end_line=2, end_col=10),
+        Token(T.indent, 16, 24, start_line=3, start_col=0, end_line=3, end_col=8),
+        Token(T.identifier, 24, 28, start_line=3, start_col=8, end_line=3, end_col=12),
+        Token(T.newline, 28, 29, start_line=3, start_col=12, end_line=3, end_col=13),
+        Token(T.whitespace, 29, 33, start_line=4, start_col=0, end_line=4, end_col=4),
+        Token(T.whitespace, 33, 35, start_line=4, start_col=4, end_line=5, end_col=0),
+        Token(T.whitespace, 35, 35, start_line=5, start_col=0, end_line=5, end_col=0),
+        Token(T.dedent, 35, 35, start_line=5, start_col=0, end_line=5, end_col=0),
+        Token(T.identifier, 35, 36, start_line=5, start_col=0, end_line=5, end_col=1),
+        Token(T.whitespace, 36, 37, start_line=5, start_col=1, end_line=5, end_col=2),
+        Token(T.op, 37, 38, start_line=5, start_col=2, end_line=5, end_col=3),
+        Token(T.whitespace, 38, 39, start_line=5, start_col=3, end_line=5, end_col=4),
+        Token(T.number, 39, 40, start_line=5, start_col=4, end_line=5, end_col=5),
+        Token(T.newline, 40, 41, start_line=5, start_col=5, end_line=5, end_col=6),
+        Token(T.dedent, 41, 41, start_line=6, start_col=0, end_line=6, end_col=0),
+        Token(T.endmarker, 41, 41, start_line=6, start_col=0, end_line=6, end_col=0),
+    ]
+
+    # The same goes for an indent.
+    source = "if x:\n    \\\npass\n"
+    tokens = list(tokenize(source))
+    assert tokens == [
+        Token(T.identifier, 0, 2, start_line=1, start_col=0, end_line=1, end_col=2),
+        Token(T.whitespace, 2, 3, start_line=1, start_col=2, end_line=1, end_col=3),
+        Token(T.identifier, 3, 4, start_line=1, start_col=3, end_line=1, end_col=4),
+        Token(T.op, 4, 5, start_line=1, start_col=4, end_line=1, end_col=5),
+        Token(T.newline, 5, 6, start_line=1, start_col=5, end_line=1, end_col=6),
+        Token(T.whitespace, 6, 10, start_line=2, start_col=0, end_line=2, end_col=4),
+        Token(T.whitespace, 10, 12, start_line=2, start_col=4, end_line=3, end_col=0),
+        Token(T.indent, 12, 12, start_line=3, start_col=0, end_line=3, end_col=0),
+        Token(T.identifier, 12, 16, start_line=3, start_col=0, end_line=3, end_col=4),
+        Token(T.newline, 16, 17, start_line=3, start_col=4, end_line=3, end_col=5),
+        Token(T.dedent, 17, 17, start_line=4, start_col=0, end_line=4, end_col=0),
+        Token(T.endmarker, 17, 17, start_line=4, start_col=0, end_line=4, end_col=0),
+    ]
