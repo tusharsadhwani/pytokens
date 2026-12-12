@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Fix indents and dedents after a line that holds only a backslash continuation
+
 ## v0.4.1
 
 - Avoid emitting dedents after an escaped new line
