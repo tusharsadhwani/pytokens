@@ -29,6 +29,9 @@ class UnexpectedEOF(TokenizeError): ...
 class UnexpectedCharacterAfterBackslash(TokenizeError): ...
 
 
+class UnexpectedCharacter(TokenizeError): ...
+
+
 class NotAnIndent(Exception): ...
 
 
@@ -212,11 +215,13 @@ class TokenIterator:
         return self.current_index < len(self.source)
 
     def peek(self) -> str:
-        assert self.is_in_bounds()
+        if not self.is_in_bounds():
+            return ""
         return self.source[self.current_index]
 
     def peek_next(self) -> str:
-        assert self.current_index + 1 < len(self.source)
+        if self.current_index + 1 >= len(self.source):
+            return ""
         return self.source[self.current_index + 1]
 
     def advance(self) -> None:
@@ -805,6 +810,9 @@ class TokenIterator:
             if ord(char) < 128 and not char.isalnum() and char != "_":
                 break
             index += 1
+
+        if index == self.current_index:
+            raise UnexpectedCharacter(f"Unexpected character: {source[index]!r}")
 
         self.advance_by(index - self.current_index)
         return self.make_token(TokenType.identifier)

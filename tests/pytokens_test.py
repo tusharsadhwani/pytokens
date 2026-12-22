@@ -1,4 +1,8 @@
-from pytokens import tokenize, Token, TokenType as T
+import itertools
+
+import pytest
+
+from pytokens import Token, TokenType as T, TokenizeError, UnexpectedCharacter, tokenize
 
 
 def test_tokenize() -> None:
@@ -212,4 +216,79 @@ def test_dedent_after_escaped_nl() -> None:
         Token(T.dedent, 37, 37, start_line=5, start_col=0, end_line=5, end_col=0),
         Token(T.dedent, 37, 37, start_line=5, start_col=0, end_line=5, end_col=0),
         Token(T.endmarker, 37, 37, start_line=5, start_col=0, end_line=5, end_col=0),
+    ]
+
+
+@pytest.mark.parametrize("source", ["?", "$", "\x00", "\x01", "\x7f"])
+def test_unexpected_character_raises_tokenize_error(source: str) -> None:
+    with pytest.raises(UnexpectedCharacter):
+        list(itertools.islice(tokenize(source), 3))
+
+
+def test_unexpected_character_after_identifier() -> None:
+    iterator = tokenize("a\x00b")
+    assert next(iterator) == Token(
+        T.identifier, 0, 1, start_line=1, start_col=0, end_line=1, end_col=1
+    )
+    with pytest.raises(TokenizeError):
+        list(itertools.islice(iterator, 3))
+
+
+@pytest.mark.parametrize(
+    "op",
+    [
+        "+",
+        "&",
+        "|",
+        "^",
+        "@",
+        "%",
+        "=",
+        "!",
+        "~",
+        "<",
+        "<<",
+        ">",
+        ">>",
+        "/",
+        "//",
+        "*",
+        "**",
+        "-",
+        ":",
+    ],
+)
+def test_trailing_operator_at_eof(op: str) -> None:
+    tokens = list(tokenize(op))
+    length = len(op)
+    assert tokens == [
+        Token(T.op, 0, length, start_line=1, start_col=0, end_line=1, end_col=length),
+        Token(
+            T.newline,
+            length,
+            length + 1,
+            start_line=1,
+            start_col=length,
+            end_line=1,
+            end_col=length + 1,
+        ),
+        Token(
+            T.endmarker,
+            length + 1,
+            length + 1,
+            start_line=2,
+            start_col=0,
+            end_line=2,
+            end_col=0,
+        ),
+    ]
+
+
+def test_trailing_fstring_lbrace_at_eof() -> None:
+    tokens = list(tokenize("f'{"))
+    assert tokens == [
+        Token(T.fstring_start, 0, 2, start_line=1, start_col=0, end_line=1, end_col=2),
+        Token(T.lbrace, 2, 3, start_line=1, start_col=2, end_line=1, end_col=3),
+        Token(T.nl, 3, 4, start_line=1, start_col=3, end_line=1, end_col=4),
+        Token(T.endmarker, 4, 4, start_line=2, start_col=0, end_line=2, end_col=0),
     ]
