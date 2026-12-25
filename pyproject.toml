@@ -61,12 +61,13 @@ exclude = "setup.py|venv|build"
 build-frontend = "build"
 linux.manylinux-x86_64-image = "manylinux_2_28"
 linux.manylinux-aarch64-image = "manylinux_2_28"
+linux.manylinux-riscv64-image = "manylinux_2_39"
 linux.musllinux-x86_64-image = "musllinux_1_2"
 linux.musllinux-aarch64-image = "musllinux_1_2"
 
 enable = []
 
-skip = ["cp313t-*", "*-win32", "*-musllinux_aarch64"]
+skip = ["cp313t-*", "*-win32", "*-musllinux_aarch64", "*-musllinux_riscv64"]
 
 [tool.cibuildwheel.environment]
 MYPYC_OPT_LEVEL = "3"
